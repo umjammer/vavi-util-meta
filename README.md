@@ -5,7 +5,9 @@
 
 # vavi-util-meta
 
-manager for whole project
+<img alt="logo" src="src/test/resources/duke_idea_github_maven.png" width="160" />
+
+manager for whole project settings
 
 ## Install
 
@@ -52,3 +54,7 @@ usage: vavi-util-meta [options] [project-dir ...]
 - [careless-maven-plugin](https://github.com/umjammer/careless-maven-plugin)
 
 ## TODO
+
+---
+
+<sub>image designed by @umjammer, drawn by nano banana</sub>
