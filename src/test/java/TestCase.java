@@ -4,9 +4,19 @@
  * Programmed by Naohide Sano
  */
 
-package vavi.util.meta;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ServiceLoader;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
+
+import vavi.util.meta.MetaPlugin;
+import vavi.util.properties.annotation.Property;
+import vavi.util.properties.annotation.PropsEntity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 /**
@@ -34,8 +44,7 @@ class TestCase {
     }
 
     @Test
-    //@EnabledIfSystemProperty(named = "vavi.test", matches = "ide")
     void test1() throws Exception {
-        System.err.println("Hello World!");
+        assertEquals(3, ServiceLoader.load(MetaPlugin.class).stream().count());
     }
 }

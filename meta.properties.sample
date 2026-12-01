@@ -1,0 +1,23 @@
+# vavi-util-meta settings
+# copy to ./meta.properties or ~/.vavi-util-meta.properties
+# values: "latest" (default when absent), "skip" (leave as is), or a specific value
+
+## idea plugin: .idea/misc.xml project SDK
+ide.idea.sdk=27 (openjdk arm64)                     # specified
+#ide.idea.jdk.table=/path/to/options/jdk.table.xml  # default: newest IntelliJ IDEA config
+
+## maven plugin: pom.xml <plugin> versions
+## key: maven.plugin.<artifactId w/o "maven-" and "-plugin"> or maven.plugin.<groupId>:<artifactId>
+maven.plugin.compiler=latest
+maven.plugin.surefire=3.6.0                          # specified
+maven.plugin.source=latest
+maven.plugin.org.eclipse.m2e:lifecycle-mapping=skip  # m2e dummy, not in any repository
+maven.repository.urls=https://repo.maven.apache.org/maven2,https://jitpack.io
+
+## github plugin: .github/**/*.yml "uses: owner/repo@ref"
+#github.action.actions/checkout=v6                  # specified
+
+## projects: sub directories of dir.base
+dir.base=/Users/foo/src/{java,bar}
+project.excludes=foo-bar,BazProject
+project.plugin.excludes.github=foo-bar,xxx
