@@ -5,6 +5,8 @@
 
 # vavi-util-meta
 
+manager for whole project
+
 ## Install
 
  * [maven](https://jitpack.io/#umjammer/vavi-util-meta)
@@ -46,5 +48,7 @@ usage: vavi-util-meta [options] [project-dir ...]
  * a plugin is a `vavi.util.meta.MetaPlugin` registered in `META-INF/services`
 
 ## References
+
+- [careless-maven-plugin](https://github.com/umjammer/careless-maven-plugin)
 
 ## TODO
