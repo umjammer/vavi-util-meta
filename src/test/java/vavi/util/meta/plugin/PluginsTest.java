@@ -141,6 +141,54 @@ class PluginsTest {
         assertEquals(0, changes.stream().filter(c -> c.status() == Status.ERROR).count());
     }
 
+    static String pom(String modules, String version) {
+        return """
+                <project>
+                  <modules>
+                %s
+                  </modules>
+                  <build>
+                    <plugins>
+                      <plugin>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <version>%s</version>
+                      </plugin>
+                    </plugins>
+                  </build>
+                </project>
+                """.formatted(modules, version);
+    }
+
+    @Test
+    void mavenModules(@TempDir Path project) throws Exception {
+        Files.writeString(project.resolve("pom.xml"), pom("""
+                    <module>a</module>
+                    <module>b/pom.xml</module>
+                    <module>missing</module>
+                    <!-- <module>ignored</module> -->
+                """, "3.12.1"));
+        Files.writeString(Files.createDirectories(project.resolve("a")).resolve("pom.xml"), pom("""
+                    <subproject>c</subproject>
+                    <module>..</module>
+                """, "3.12.1"));
+        Files.writeString(Files.createDirectories(project.resolve("a/c")).resolve("pom.xml"), pom("", "3.13.0"));
+        Files.writeString(Files.createDirectories(project.resolve("b")).resolve("pom.xml"), pom("", "3.16.0"));
+        Files.writeString(Files.createDirectories(project.resolve("ignored")).resolve("pom.xml"), pom("", "3.0.0"));
+
+        MavenPluginsPlugin plugin = new MavenPluginsPlugin((g, a) -> List.of("3.12.1", "3.13.0", "3.16.0"));
+        plugin.init(new Config());
+        List<Change> changes = plugin.process(project, false);
+        changes.forEach(System.out::println);
+
+        assertEquals(List.of(Path.of("pom.xml"), Path.of("a/pom.xml"), Path.of("a/c/pom.xml"), Path.of("b/pom.xml")),
+                changes.stream().map(Change::file).toList());
+        assertEquals(3, changes.stream().filter(c -> c.status() == Status.UPDATED).count());
+        for (String p : List.of("pom.xml", "a/pom.xml", "a/c/pom.xml", "b/pom.xml")) {
+            assertTrue(Files.readString(project.resolve(p)).contains("<version>3.16.0</version>"), p);
+        }
+        assertTrue(Files.readString(project.resolve("ignored/pom.xml")).contains("<version>3.0.0</version>"));
+    }
+
     static final String MISC = """
             <?xml version="1.0" encoding="UTF-8"?>
             <project version="4">

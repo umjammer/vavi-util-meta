@@ -46,7 +46,7 @@ usage: vavi-util-meta [options] [project-dir ...]
  * `latest` ignores pre-releases (alpha, beta, M1, RC...) and never downgrades
  * github: the precision of the ref is kept (`@v4` → `@v7`, `@v2.7.0` → `@v3.5.0`), sha pins and branches are skipped
  * idea: `latest` picks the greatest JavaSDK in IntelliJ IDEA's `jdk.table.xml`, the same flavor (`(openjdk arm64)`) preferred
- * maven: versions by property (`${...}`) are skipped
+ * maven: versions by property (`${...}`) are skipped, sub modules (`<module>`, `<subproject>`, also in profiles) are walked recursively
  * a plugin is a `vavi.util.meta.MetaPlugin` registered in `META-INF/services`
 
 ## References
