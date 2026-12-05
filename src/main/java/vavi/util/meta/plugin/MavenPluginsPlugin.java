@@ -16,10 +16,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,6 +43,8 @@ import vavi.util.meta.Versions;
  * Keeps {@code <plugin>} versions in {@code pom.xml} updated.
  * <p>
  * Plugins without a version (inherited) are ignored, versions given by a property ({@code ${...}}) are skipped.
+ * Sub modules ({@code <modules><module>}, also in profiles, and maven 4 {@code <subprojects><subproject>})
+ * are followed recursively.
  * "latest" never downgrades and ignores pre-releases (alpha, beta, M1, RC, ...).
  * <p>
  * properties:
@@ -122,6 +128,7 @@ public class MavenPluginsPlugin implements MetaPlugin {
     private static final Pattern GROUP_ID = Pattern.compile("<groupId>\\s*([^<]*?)\\s*</groupId>");
     private static final Pattern ARTIFACT_ID = Pattern.compile("<artifactId>\\s*([^<]*?)\\s*</artifactId>");
     private static final Pattern VERSION = Pattern.compile("<version>\\s*([^<]*?)\\s*</version>");
+    private static final Pattern MODULE = Pattern.compile("<(module|subproject)>\\s*([^<]*?)\\s*</\\1>");
 
     private VersionResolver resolver;
     private Config config = new Config();
@@ -164,9 +171,44 @@ public class MavenPluginsPlugin implements MetaPlugin {
 
     @Override
     public List<Change> process(Path project, boolean dryRun) throws IOException {
-        Path file = project.resolve("pom.xml");
-        if (!Files.isRegularFile(file)) return List.of();
-        Path rel = project.relativize(file);
+        Path root = project.resolve("pom.xml");
+        if (!Files.isRegularFile(root)) return List.of();
+        List<Change> changes = new ArrayList<>();
+        for (Path file : poms(root)) {
+            changes.addAll(process(project, file, dryRun));
+        }
+        return changes;
+    }
+
+    /**
+     * Collects the pom and its sub modules' poms recursively, depth first, the given pom comes first.
+     * A module is a directory containing pom.xml or a pom file itself, missing ones are ignored.
+     */
+    static List<Path> poms(Path root) throws IOException {
+        Set<Path> result = new LinkedHashSet<>();
+        Deque<Path> stack = new ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            Path pom = stack.pop().toAbsolutePath().normalize();
+            if (!result.add(pom)) continue; // cycle or duplicated
+            String masked = TextEdits.maskXmlComments(Files.readString(pom, StandardCharsets.UTF_8));
+            List<Path> modules = new ArrayList<>();
+            Matcher mm = MODULE.matcher(masked);
+            while (mm.find()) {
+                String name = mm.group(2);
+                if (name.isEmpty() || name.contains("${")) continue;
+                Path p = pom.getParent().resolve(name);
+                if (Files.isDirectory(p)) p = p.resolve("pom.xml");
+                if (Files.isRegularFile(p)) modules.add(p);
+            }
+            for (int i = modules.size() - 1; i >= 0; i--) stack.push(modules.get(i)); // keep declared order
+        }
+        return new ArrayList<>(result);
+    }
+
+    /** processes one pom file */
+    private List<Change> process(Path project, Path file, boolean dryRun) throws IOException {
+        Path rel = project.toAbsolutePath().normalize().relativize(file);
         String text = Files.readString(file, StandardCharsets.UTF_8);
         String masked = TextEdits.maskXmlComments(text);
         TextEdits edits = new TextEdits();
