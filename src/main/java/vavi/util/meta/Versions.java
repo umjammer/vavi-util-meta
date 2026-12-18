@@ -81,6 +81,38 @@ public final class Versions {
         return versions.stream().filter(v -> !isPreRelease(v)).max(COMPARATOR);
     }
 
+    private static final Pattern STARTS_WITH_NUMBER = Pattern.compile("[vV]?\\d.*");
+    private static final Pattern COMMIT_HASH = Pattern.compile("(?=.*[a-f])[0-9a-f]{7,40}");
+    /** old style like "20030203.000550" (commons-io etc.), these are not newer than "2.16.0" */
+    private static final Pattern DATE = Pattern.compile("[vV]?(?:19|20)\\d{6}(?!\\d).*");
+    private static final Pattern QUALIFIER = Pattern.compile("[A-Za-z].*");
+    /** qualifiers not meaning a variant: "Final", "GA", "RELEASE", "SP1", jetty's "v20221201" */
+    private static final Pattern NEUTRAL = Pattern.compile("(?:final|ga|release|sp\\d*|v\\d+)");
+
+    /** @return false for ranges, "LATEST", commit hashes, branches... */
+    public static boolean isVersion(String version) {
+        return STARTS_WITH_NUMBER.matcher(version).matches() && !COMMIT_HASH.matcher(version).matches();
+    }
+
+    /** "33.0.0-jre" -> "jre", "42.2.5.jre7" -> "jre7", "" for plain versions and pre-releases */
+    static String flavor(String version) {
+        if (isPreRelease(version)) return "";
+        Matcher m = QUALIFIER.matcher(version.replaceFirst("^[vV]", ""));
+        String s = m.find() ? m.group().toLowerCase(Locale.ROOT) : "";
+        return NEUTRAL.matcher(s).matches() ? "" : s;
+    }
+
+    /** @return the greatest release version of the same kind (flavor, date style or not) as the current one */
+    public static Optional<String> latestRelease(Collection<String> versions, String current) {
+        String flavor = flavor(current);
+        boolean date = DATE.matcher(current).matches();
+        return latestRelease(versions.stream()
+                .filter(Versions::isVersion)
+                .filter(v -> flavor(v).equals(flavor))
+                .filter(v -> DATE.matcher(v).matches() == date)
+                .toList());
+    }
+
     /** "1.8" -> 8, "27 (openjdk arm64)" -> 27, otherwise -1 */
     public static int javaMajor(String s) {
         Matcher m = Pattern.compile("^\\s*(\\d+)(?:\\.(\\d+))?").matcher(s);

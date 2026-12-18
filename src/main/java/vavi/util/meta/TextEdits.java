@@ -44,8 +44,13 @@ public class TextEdits {
 
     /** replaces xml comments with spaces, offsets are kept */
     public static String maskXmlComments(String xml) {
-        Matcher m = XML_COMMENT.matcher(xml);
-        StringBuilder sb = new StringBuilder(xml);
+        return mask(xml, XML_COMMENT);
+    }
+
+    /** replaces matched parts with spaces, offsets are kept */
+    public static String mask(String text, Pattern pattern) {
+        Matcher m = pattern.matcher(text);
+        StringBuilder sb = new StringBuilder(text);
         while (m.find()) {
             for (int i = m.start(); i < m.end(); i++) {
                 if (sb.charAt(i) != '\n' && sb.charAt(i) != '\r') sb.setCharAt(i, ' ');

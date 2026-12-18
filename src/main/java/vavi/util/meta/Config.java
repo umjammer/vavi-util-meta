@@ -7,7 +7,7 @@
 package vavi.util.meta;
 
 import java.io.IOException;
-import java.io.Reader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +19,8 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 
@@ -29,6 +31,7 @@ import java.util.stream.Collectors;
  * maven.plugin.compiler=latest          # short name (artifactId w/o "maven-" and "-plugin")
  * maven.plugin.surefire=3.6.0           # specified
  * maven.plugin.org.codehaus.mojo:exec-maven-plugin=latest   # or groupId:artifactId
+ * maven.dependency.com.google.code.gson:gson=2.11.0         # groupId:artifactId
  * github.action.actions/checkout=v6     # specified, "latest" (default)
  *
  * dir.base=/Users/nsano/src/{java,vavi}
@@ -46,6 +49,9 @@ public class Config {
     public static final String LATEST = "latest";
     public static final String SKIP = "skip";
 
+    /** a key before '=', containing unescaped ':' */
+    private static final Pattern KEY_WITH_COLON = Pattern.compile("(?m)^[ \\t]*[^\\s#!=:\\\\][^\\s=:\\\\]*(?::[^\\s=:\\\\]+)+(?=[ \\t]*=)");
+
     private final Map<String, String> props = new TreeMap<>();
 
     public Config() {
@@ -57,12 +63,15 @@ public class Config {
 
     public static Config load(Path file) throws IOException {
         Properties p = new Properties();
-        try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            p.load(r);
-        }
+        p.load(new StringReader(escapeColons(Files.readString(file, StandardCharsets.UTF_8))));
         Config config = new Config();
         p.stringPropertyNames().forEach(k -> config.set(k, p.getProperty(k)));
         return config;
+    }
+
+    /** {@link Properties} takes ':' as a separator also, escape it for keys like "maven.dependency.groupId:artifactId=..." */
+    private static String escapeColons(String text) {
+        return KEY_WITH_COLON.matcher(text).replaceAll(r -> Matcher.quoteReplacement(r.group().replace(":", "\\:")));
     }
 
     public void set(String key, String value) {

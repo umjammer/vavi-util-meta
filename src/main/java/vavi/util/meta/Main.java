@@ -85,7 +85,7 @@ public class Main {
                 case "-n", "--dry-run" -> dryRun = true;
                 case "-a", "--all" -> all = true;
                 case "-l", "--list" -> {
-                    available.forEach(p -> out.printf("%-8s %s%n", p.name(), p.description()));
+                    available.forEach(p -> out.printf("%-16s %s%n", p.name(), p.description()));
                     return 0;
                 }
                 case "-h", "--help" -> {
