@@ -32,6 +32,7 @@ $ cp meta.properties.sample ~/.vavi-util-meta.properties   # and edit
 $ java -jar target/vavi-util-meta.jar -n                   # dry-run, shows what would change
 $ java -jar target/vavi-util-meta.jar -p github,maven      # update by selected plugins
 $ java -jar target/vavi-util-meta.jar ~/src/vavi/foo       # only given projects
+$ java -jar target/vavi-util-meta.jar -p maven-dependency -e -D maven.dependency.org.junit:junit-bom=latest  # only given (and configured) dependencies
 ```
 
 ```
@@ -40,6 +41,7 @@ usage: vavi-util-meta [options] [project-dir ...]
   -p, --plugins LIST   comma separated plugins to run (default: all)
   -n, --dry-run        show what would change, do not write files
   -a, --all            report up-to-date items too
+  -e, --explicit-only  maven-dependency: update only dependencies having a maven.dependency.* property
   -D key=value         override a property
   -l, --list           list plugins and exit
 ```
@@ -50,6 +52,8 @@ usage: vavi-util-meta [options] [project-dir ...]
  * maven, maven-dependency: versions by property (`${...}`) are skipped, sub modules (`<module>`, `<subproject>`, also in profiles) are walked recursively
  * maven-dependency: `<dependencyManagement>` and boms are included, dependencies of `<plugin>`s are not. ranges, commit hashes and
    system scoped ones are skipped, the flavor is kept (`-android` never becomes `-jre`)
+ * maven-dependency: all dependencies are updated by default. with `-e` or `meta.plugin.maven-dependency.explicitOnly=true`,
+   only ones having a `maven.dependency.<groupId>:<artifactId>` property (in the config file or by `-D`) are
  * a plugin is a `vavi.util.meta.MetaPlugin` registered in `META-INF/services`
 
 ## References
