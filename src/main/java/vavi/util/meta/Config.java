@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
  * maven.plugin.surefire=3.6.0           # specified
  * maven.plugin.org.codehaus.mojo:exec-maven-plugin=latest   # or groupId:artifactId
  * maven.dependency.com.google.code.gson:gson=2.11.0         # groupId:artifactId
+ * meta.plugin.maven-plugins.explicitOnly=true               # ignore plugins without a property above, default false
  * meta.plugin.maven-dependency.explicitOnly=true            # ignore dependencies without a property above, default false
  * github.action.actions/checkout=v6     # specified, "latest" (default)
  *

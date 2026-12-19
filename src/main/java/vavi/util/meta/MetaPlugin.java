@@ -22,7 +22,7 @@ import java.util.List;
  */
 public interface MetaPlugin {
 
-    /** short name used for selection and properties, e.g. "maven" */
+    /** short name used for selection and properties, e.g. "maven-plugins" */
     String name();
 
     /** one line description */

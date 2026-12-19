@@ -45,7 +45,10 @@ public class Main {
               -p, --plugins LIST   comma separated plugins to run (default: all)
               -n, --dry-run        show what would change, do not write files
               -a, --all            report up-to-date items too
-              -e, --explicit-only  maven-dependency: update only dependencies having a maven.dependency.* property
+              -e, --explicit-only LIST
+                                   comma separated plugins which update only artifacts having a property
+                                   (maven-plugins: maven.plugin.*, maven-dependency: maven.dependency.*),
+                                   no effect on other plugins
               -D key=value         override a property
               -l, --list           list plugins and exit
               -h, --help           show this help
@@ -85,7 +88,9 @@ public class Main {
                 case "-p", "--plugins" -> selected = Config.splitList(requireArg(args, ++i, a));
                 case "-n", "--dry-run" -> dryRun = true;
                 case "-a", "--all" -> all = true;
-                case "-e", "--explicit-only" -> overrides.put("meta.plugin.maven-dependency.explicitOnly", "true");
+                // plugins not supporting this (github, idea) just don't read the property
+                case "-e", "--explicit-only" -> selectPlugins(Config.splitList(requireArg(args, ++i, a)))
+                        .forEach(p -> overrides.put("meta.plugin." + p.name() + ".explicitOnly", "true"));
                 case "-l", "--list" -> {
                     available.forEach(p -> out.printf("%-16s %s%n", p.name(), p.description()));
                     return 0;

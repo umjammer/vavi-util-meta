@@ -45,7 +45,7 @@ class ConfigTest {
         assertEquals(List.of(Path.of("/Users/nsano/src/java"), Path.of("/Users/nsano/src/vavi")), c.baseDirs());
         assertTrue(c.projectExcludes().contains("BazProject"));
         assertTrue(c.projectExcludes("github").contains("xxx"));
-        assertFalse(c.projectExcludes("maven").contains("xxx"));
+        assertFalse(c.projectExcludes("maven-plugins").contains("xxx"));
     }
 
     @Test
