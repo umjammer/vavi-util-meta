@@ -21,7 +21,7 @@ keeps versions in many projects updated, each functionality is a plugin.
 |----------|-------------------------------|-----------------------------------------------------------|
 | `github` | `.github/**/*.yml` `uses: owner/repo@ref` | `github.action.<owner>/<repo>`                |
 | `idea`   | `.idea/misc.xml` project SDK  | `ide.idea.sdk`                                            |
-| `maven`  | `pom.xml` `<plugin>` versions | `maven.plugin.<short name>`, `maven.plugin.<groupId>:<artifactId>` |
+| `maven-plugins` | `pom.xml` `<plugin>` versions | `maven.plugin.<short name>`, `maven.plugin.<groupId>:<artifactId>` |
 | `maven-dependency` | `pom.xml` `<dependency>` versions | `maven.dependency.<groupId>:<artifactId>` |
 
 values are `latest` (default), `skip` or a specific version. see [meta.properties.sample](meta.properties.sample).
@@ -30,9 +30,9 @@ values are `latest` (default), `skip` or a specific version. see [meta.propertie
 $ mvn package
 $ cp meta.properties.sample ~/.vavi-util-meta.properties   # and edit
 $ java -jar target/vavi-util-meta.jar -n                   # dry-run, shows what would change
-$ java -jar target/vavi-util-meta.jar -p github,maven      # update by selected plugins
+$ java -jar target/vavi-util-meta.jar -p github,maven-plugins  # update by selected plugins
 $ java -jar target/vavi-util-meta.jar ~/src/vavi/foo       # only given projects
-$ java -jar target/vavi-util-meta.jar -p maven-dependency -e -D maven.dependency.org.junit:junit-bom=latest  # only given (and configured) dependencies
+$ java -jar target/vavi-util-meta.jar -p maven-dependency -e maven-dependency -D maven.dependency.org.junit:junit-bom=latest  # only given (and configured) dependencies
 ```
 
 ```
@@ -41,7 +41,10 @@ usage: vavi-util-meta [options] [project-dir ...]
   -p, --plugins LIST   comma separated plugins to run (default: all)
   -n, --dry-run        show what would change, do not write files
   -a, --all            report up-to-date items too
-  -e, --explicit-only  maven-dependency: update only dependencies having a maven.dependency.* property
+  -e, --explicit-only LIST
+                       comma separated plugins which update only artifacts having a property
+                       (maven-plugins: maven.plugin.*, maven-dependency: maven.dependency.*),
+                       no effect on other plugins
   -D key=value         override a property
   -l, --list           list plugins and exit
 ```
@@ -49,11 +52,11 @@ usage: vavi-util-meta [options] [project-dir ...]
  * `latest` ignores pre-releases (alpha, beta, M1, RC...) and never downgrades
  * github: the precision of the ref is kept (`@v4` → `@v7`, `@v2.7.0` → `@v3.5.0`), sha pins and branches are skipped
  * idea: `latest` picks the greatest JavaSDK in IntelliJ IDEA's `jdk.table.xml`, the same flavor (`(openjdk arm64)`) preferred
- * maven, maven-dependency: versions by property (`${...}`) are skipped, sub modules (`<module>`, `<subproject>`, also in profiles) are walked recursively
+ * maven-plugins, maven-dependency: versions by property (`${...}`) are skipped, sub modules (`<module>`, `<subproject>`, also in profiles) are walked recursively
  * maven-dependency: `<dependencyManagement>` and boms are included, dependencies of `<plugin>`s are not. ranges, commit hashes and
    system scoped ones are skipped, the flavor is kept (`-android` never becomes `-jre`)
- * maven-dependency: all dependencies are updated by default. with `-e` or `meta.plugin.maven-dependency.explicitOnly=true`,
-   only ones having a `maven.dependency.<groupId>:<artifactId>` property (in the config file or by `-D`) are
+ * maven-plugins, maven-dependency: all artifacts are updated by default. with `-e <plugin>,...` or `meta.plugin.<plugin>.explicitOnly=true`,
+   only ones having a property in the table above (in the config file or by `-D`) are. `github` and `idea` ignore this
  * a plugin is a `vavi.util.meta.MetaPlugin` registered in `META-INF/services`
 
 ## References

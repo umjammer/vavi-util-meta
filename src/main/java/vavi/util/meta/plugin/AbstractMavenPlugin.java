@@ -49,6 +49,8 @@ import vavi.util.meta.Versions;
  * <p>
  * properties:
  * <ul>
+ *  <li>{@code meta.plugin.<plugin name>.explicitOnly=true|false}, when true, artifacts without
+ *      a property specifying its version are ignored, default false</li>
  *  <li>{@code maven.repository.urls} comma separated, tried in order, default {@code https://repo.maven.apache.org/maven2}</li>
  * </ul>
  *
@@ -133,6 +135,7 @@ abstract class AbstractMavenPlugin implements MetaPlugin {
 
     private VersionResolver resolver;
     protected Config config = new Config();
+    private boolean explicitOnly;
     private final Map<String, Object> cache = new ConcurrentHashMap<>();
 
     /** @param resolver null for the default one, configured by {@code maven.repository.urls} */
@@ -143,8 +146,8 @@ abstract class AbstractMavenPlugin implements MetaPlugin {
     /** finds elements to check, {@code xml} is a pom with comments masked */
     abstract List<Item> find(String xml);
 
-    /** @return "latest", "skip" or a version */
-    abstract String wanted(Item item);
+    /** @return "latest", "skip" or a version given by a property, empty when there is no property for the item */
+    abstract Optional<String> specified(Item item);
 
     /** name shown in the report */
     String target(Item item) {
@@ -159,6 +162,7 @@ abstract class AbstractMavenPlugin implements MetaPlugin {
     @Override
     public void init(Config config) {
         this.config = config;
+        explicitOnly = config.getBoolean("meta.plugin." + name() + ".explicitOnly");
         if (resolver == null) {
             List<String> urls = config.getList("maven.repository.urls");
             resolver = new MavenMetadataResolver(urls.isEmpty() ? List.of("https://repo.maven.apache.org/maven2") : urls);
@@ -211,9 +215,11 @@ abstract class AbstractMavenPlugin implements MetaPlugin {
         List<Change> changes = new ArrayList<>();
 
         for (Item item : find(masked)) {
+            Optional<String> specified = specified(item);
+            if (explicitOnly && specified.isEmpty()) continue;
             String version = item.version();
             String target = target(item);
-            String wanted = wanted(item);
+            String wanted = specified.orElse(Config.LATEST);
             if (wanted.equals(Config.SKIP)) {
                 changes.add(Change.skipped(name(), project, rel, target, version, "skip by setting"));
                 continue;

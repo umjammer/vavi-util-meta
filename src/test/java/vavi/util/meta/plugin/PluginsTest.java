@@ -254,27 +254,64 @@ class PluginsTest {
         // by settings
         Files.writeString(file, DEPENDENCIES);
         Files.writeString(conf, settings + explicitOnly + "true\n");
-        assertEquals(0, run(resolver, "-c", conf.toString(), file.getParent().toString()));
+        assertEquals(0, run(resolver, "-c", conf.toString(), "-p", "maven-dependency", file.getParent().toString()));
         assertEquals(onlyUp, Files.readString(file));
 
         // by option, wins over settings, -D adds a dependency
         Files.writeString(file, DEPENDENCIES);
         Files.writeString(conf, settings + explicitOnly + "false\n");
-        assertEquals(0, run(resolver, "-c", conf.toString(), "-e", "-D", "maven.dependency.org:fixed=1.2.3", file.getParent().toString()));
+        assertEquals(0, run(resolver, "-c", conf.toString(), "-p", "maven-dependency", "-e", "maven-dependency", "-D", "maven.dependency.org:fixed=1.2.3", file.getParent().toString()));
         assertEquals(onlyUp.replace("<version>1.3<", "<version>1.2.3<"), Files.readString(file));
 
         // default is all
         Files.writeString(conf, settings);
-        assertEquals(2, run(resolver, "-c", conf.toString(), "-n", file.getParent().toString()));
+        assertEquals(2, run(resolver, "-c", conf.toString(), "-p", "maven-dependency", "-n", file.getParent().toString()));
 
         // typo
         Files.writeString(conf, settings + explicitOnly + "ture\n");
-        assertThrows(IllegalArgumentException.class, () -> run(resolver, "-c", conf.toString(), file.getParent().toString()));
+        assertThrows(IllegalArgumentException.class, () -> run(resolver, "-c", conf.toString(), "-p", "maven-dependency", file.getParent().toString()));
     }
 
-    static int run(MavenDependenciesPlugin.VersionResolver resolver, String... args) throws IOException {
+    @Test
+    void mavenPluginsExplicitOnly(@TempDir Path base) throws Exception {
+        Path file = Files.createDirectories(base.resolve("p1")).resolve("pom.xml");
+        Path conf = base.resolve("meta.properties");
+        String project = file.getParent().toString();
+        String onlySurefire = POM.replace("<version>3.2.5<", "<version>3.6.1<");
+        String explicitOnly = "meta.plugin.maven-plugins.explicitOnly=true\n";
+        MavenPluginsPlugin.VersionResolver resolver = (g, a) -> {
+            if (!a.equals("maven-surefire-plugin")) throw new IOException("must not be looked up: " + a);
+            return List.of("3.2.5", "3.6.1");
+        };
+
+        // by settings, short name and groupId:artifactId
+        for (String key : List.of("surefire", "org.apache.maven.plugins:maven-surefire-plugin")) {
+            Files.writeString(file, POM);
+            Files.writeString(conf, "maven.plugin." + key + "=latest\n" + explicitOnly);
+            assertEquals(0, run(resolver, "-c", conf.toString(), "-p", "maven-plugins", project));
+            assertEquals(onlySurefire, Files.readString(file), key);
+        }
+
+        // by option, github and idea are accepted but ignored
+        Files.writeString(file, POM);
+        Files.writeString(conf, "maven.plugin.surefire=latest\n");
+        assertEquals(0, run(resolver, "-c", conf.toString(), "-p", "maven-plugins",
+                "--explicit-only", "github,idea,maven-plugins", project));
+        assertEquals(onlySurefire, Files.readString(file));
+
+        // other plugins in the list don't affect this plugin
+        assertEquals(2, run(resolver, "-c", conf.toString(), "-p", "maven-plugins", "-n",
+                "-e", "github,idea,maven-dependency", project));
+
+        // unknown plugin, missing list
+        assertThrows(IllegalArgumentException.class, () -> run(resolver, "-c", conf.toString(), "-e", "maven", project));
+        assertThrows(IllegalArgumentException.class, () -> run(resolver, "-c", conf.toString(), "-e"));
+    }
+
+    static int run(AbstractMavenPlugin.VersionResolver resolver, String... args) throws IOException {
         return new vavi.util.meta.MainAccess(new PrintStream(new ByteArrayOutputStream()),
-                List.of(new MavenDependenciesPlugin(resolver))).run(args);
+                List.of(new GitHubActionsPlugin(TAGS::get), new IdeaSdkPlugin(List::of),
+                        new MavenPluginsPlugin(resolver), new MavenDependenciesPlugin(resolver))).run(args);
     }
 
     static String pom(String modules, String version) {

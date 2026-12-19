@@ -12,7 +12,6 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import vavi.util.meta.Config;
 import vavi.util.meta.TextEdits;
 import vavi.util.meta.Versions;
 
@@ -43,8 +42,6 @@ public class MavenDependenciesPlugin extends AbstractMavenPlugin {
     private static final Pattern IGNORED = Pattern.compile("<(plugin|exclusions)>.*?</\\1>", Pattern.DOTALL);
     private static final Pattern SYSTEM_SCOPE = Pattern.compile("<scope>\\s*system\\s*</scope>");
 
-    private boolean explicitOnly;
-
     public MavenDependenciesPlugin() {
         this(null);
     }
@@ -64,18 +61,8 @@ public class MavenDependenciesPlugin extends AbstractMavenPlugin {
     }
 
     @Override
-    public void init(Config config) {
-        super.init(config);
-        explicitOnly = config.getBoolean("meta.plugin." + NAME + ".explicitOnly");
-    }
-
-    private static String key(String groupId, String artifactId) {
-        return "maven.dependency." + groupId + ":" + artifactId;
-    }
-
-    @Override
-    String wanted(Item item) {
-        return config.getOrLatest(key(item.groupId(), item.artifactId()));
+    Optional<String> specified(Item item) {
+        return config.get("maven.dependency." + item.groupId() + ":" + item.artifactId());
     }
 
     @Override
@@ -95,7 +82,6 @@ public class MavenDependenciesPlugin extends AbstractMavenPlugin {
             Matcher vm = VERSION.matcher(body);
             if (!gm.find() || !am.find() || !vm.find()) continue; // no version: managed elsewhere
             String groupId = gm.group(1), artifactId = am.group(1), version = vm.group(1);
-            if (explicitOnly && config.get(key(groupId, artifactId)).isEmpty()) continue;
             String notLatest = null;
             if (groupId.contains("${") || artifactId.contains("${")) notLatest = "coordinates by property";
             else if (SYSTEM_SCOPE.matcher(body).find()) notLatest = "system scope";

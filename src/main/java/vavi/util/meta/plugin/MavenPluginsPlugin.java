@@ -8,10 +8,9 @@ package vavi.util.meta.plugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import vavi.util.meta.Config;
 
 /**
  * Keeps {@code <plugin>} versions in {@code pom.xml} updated.
@@ -26,6 +25,8 @@ import vavi.util.meta.Config;
  *  <li>{@code maven.plugin.<short name>=latest|skip|<version>}, short name is the artifactId
  *      without "maven-" and "-plugin", e.g. {@code compiler}, {@code surefire}, {@code jacoco}</li>
  *  <li>{@code maven.plugin.<groupId>:<artifactId>=...} has priority over the short name</li>
+ *  <li>{@code meta.plugin.maven-plugins.explicitOnly=true|false}, when true, plugins without
+ *      either property above are ignored, default false</li>
  * </ul>
  *
  * @author <a href="mailto:umjammer@gmail.com">Naohide Sano</a> (nsano)
@@ -33,7 +34,7 @@ import vavi.util.meta.Config;
  */
 public class MavenPluginsPlugin extends AbstractMavenPlugin {
 
-    static final String NAME = "maven";
+    static final String NAME = "maven-plugins";
 
     private static final String DEFAULT_GROUP_ID = "org.apache.maven.plugins";
 
@@ -69,9 +70,9 @@ public class MavenPluginsPlugin extends AbstractMavenPlugin {
     }
 
     @Override
-    String wanted(Item item) {
+    Optional<String> specified(Item item) {
         return config.get("maven.plugin." + item.groupId() + ":" + item.artifactId())
-                .orElse(config.getOrLatest("maven.plugin." + shortName(item.artifactId())));
+                .or(() -> config.get("maven.plugin." + shortName(item.artifactId())));
     }
 
     @Override
