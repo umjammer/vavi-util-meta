@@ -141,6 +141,103 @@ class PluginsTest {
         assertEquals(0, changes.stream().filter(c -> c.status() == Status.ERROR).count());
     }
 
+    static final String DEPENDENCIES = """
+            <project>
+              <dependencyManagement>
+                <dependencies>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>bom</artifactId>
+                    <version>5.0</version>
+                  </dependency>
+                </dependencies>
+              </dependencyManagement>
+              <build><plugins><plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>1.0</version>
+                <dependencies>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>up</artifactId>
+                    <version>1.1</version>
+                  </dependency>
+                </dependencies>
+              </plugin></plugins></build>
+              <dependencies>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>up</artifactId>
+                    <exclusions><exclusion><groupId>x</groupId><artifactId>y</artifactId></exclusion></exclusions>
+                    <version>1.2</version>
+                  </dependency>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>fixed</artifactId>
+                    <version>1.3</version>
+                  </dependency>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>skip</artifactId>
+                    <version>1.4</version>
+                  </dependency>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>prop</artifactId>
+                    <version>${v}</version>
+                  </dependency>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>range</artifactId>
+                    <version>[1,2)</version>
+                  </dependency>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>newer</artifactId>
+                    <version>9.0-SNAPSHOT</version>
+                  </dependency>
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>missing</artifactId>
+                    <version>1.5</version>
+                  </dependency>
+                <!--
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>up</artifactId>
+                    <version>1.6</version>
+                  </dependency>
+                -->
+                  <dependency>
+                    <groupId>org</groupId>
+                    <artifactId>managed</artifactId>
+                  </dependency>
+              </dependencies>
+            </project>
+            """;
+
+    @Test
+    void mavenDependencies(@TempDir Path project) throws Exception {
+        Path file = project.resolve("pom.xml");
+        Files.writeString(file, DEPENDENCIES);
+        MavenDependenciesPlugin plugin = new MavenDependenciesPlugin((g, a) -> {
+            if (a.equals("missing")) throw new IOException("not found: " + a);
+            return List.of("1.0", "8.0", "9.0-beta1");
+        });
+        plugin.init(new Config(Map.of("maven.dependency.org:fixed", "1.2.3", "maven.dependency.org:skip", "skip")));
+
+        plugin.process(project, true);
+        assertEquals(DEPENDENCIES, Files.readString(file), "dry-run must not write");
+
+        List<Change> changes = plugin.process(project, false);
+        assertEquals(DEPENDENCIES
+                .replace("<version>5.0<", "<version>8.0<")
+                .replace("<version>1.2<", "<version>8.0<")
+                .replace("<version>1.3<", "<version>1.2.3<"), Files.readString(file));
+        assertEquals(List.of("org:bom UPDATED", "org:up UPDATED", "org:fixed UPDATED", "org:skip SKIPPED",
+                        "org:prop SKIPPED", "org:range SKIPPED", "org:newer UP_TO_DATE", "org:missing ERROR"),
+                changes.stream().map(c -> c.target() + " " + c.status()).toList());
+    }
+
     static String pom(String modules, String version) {
         return """
                 <project>

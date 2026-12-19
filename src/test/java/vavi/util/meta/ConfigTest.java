@@ -49,6 +49,34 @@ class ConfigTest {
     }
 
     @Test
+    void colonInKey(@TempDir Path dir) throws Exception {
+        Path p = dir.resolve("meta.properties");
+        Files.writeString(p, """
+                maven.dependency.foo.groupId:bar.artifactId=1.2.3  # specified
+                maven.plugin.org.eclipse.m2e:lifecycle-mapping = skip
+                maven.dependency.a\\:b=1
+                maven.repository.urls=https://a/x?y=z,https://b
+                """);
+        Config c = Config.load(p);
+        assertEquals("1.2.3", c.get("maven.dependency.foo.groupId:bar.artifactId").get());
+        assertEquals("skip", c.get("maven.plugin.org.eclipse.m2e:lifecycle-mapping").get());
+        assertEquals("1", c.get("maven.dependency.a:b").get());
+        assertEquals(List.of("https://a/x?y=z", "https://b"), c.getList("maven.repository.urls"));
+    }
+
+    @Test
+    void latestOfSameKind() {
+        assertEquals("2.16.0", Versions.latestRelease(List.of("2.4", "2.16.0", "20030203.000550"), "2.4").get());
+        assertEquals("33.6.0-android", Versions.latestRelease(List.of("33.6.0-android", "33.6.0-jre"), "33.0.0-android").get());
+        assertEquals("6.0.0", Versions.latestRelease(List.of("6.0.0", "5.0.1.Final", "6.0.0-foo"), "5.0.0.Final").get());
+        assertEquals("1.0", Versions.latestRelease(List.of("1.0", "9abcdef012", "master-SNAPSHOT"), "1.0-SNAPSHOT").get());
+        assertFalse(Versions.isVersion("[1.0,2.0)"));
+        assertFalse(Versions.isVersion("LATEST"));
+        assertFalse(Versions.isVersion("9abcdef012"));
+        assertTrue(Versions.isVersion("20230227"));
+    }
+
+    @Test
     void versions() {
         assertTrue(Versions.isPreRelease("4.0.0-beta-5"));
         assertTrue(Versions.isPreRelease("3.0.0-M5"));

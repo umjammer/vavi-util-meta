@@ -1,3 +1,4 @@
 vavi.util.meta.plugin.GitHubActionsPlugin
 vavi.util.meta.plugin.IdeaSdkPlugin
 vavi.util.meta.plugin.MavenPluginsPlugin
+vavi.util.meta.plugin.MavenDependenciesPlugin

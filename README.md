@@ -22,6 +22,7 @@ keeps versions in many projects updated, each functionality is a plugin.
 | `github` | `.github/**/*.yml` `uses: owner/repo@ref` | `github.action.<owner>/<repo>`                |
 | `idea`   | `.idea/misc.xml` project SDK  | `ide.idea.sdk`                                            |
 | `maven`  | `pom.xml` `<plugin>` versions | `maven.plugin.<short name>`, `maven.plugin.<groupId>:<artifactId>` |
+| `maven-dependency` | `pom.xml` `<dependency>` versions | `maven.dependency.<groupId>:<artifactId>` |
 
 values are `latest` (default), `skip` or a specific version. see [meta.properties.sample](meta.properties.sample).
 
@@ -46,7 +47,9 @@ usage: vavi-util-meta [options] [project-dir ...]
  * `latest` ignores pre-releases (alpha, beta, M1, RC...) and never downgrades
  * github: the precision of the ref is kept (`@v4` → `@v7`, `@v2.7.0` → `@v3.5.0`), sha pins and branches are skipped
  * idea: `latest` picks the greatest JavaSDK in IntelliJ IDEA's `jdk.table.xml`, the same flavor (`(openjdk arm64)`) preferred
- * maven: versions by property (`${...}`) are skipped, sub modules (`<module>`, `<subproject>`, also in profiles) are walked recursively
+ * maven, maven-dependency: versions by property (`${...}`) are skipped, sub modules (`<module>`, `<subproject>`, also in profiles) are walked recursively
+ * maven-dependency: `<dependencyManagement>` and boms are included, dependencies of `<plugin>`s are not. ranges, commit hashes and
+   system scoped ones are skipped, the flavor is kept (`-android` never becomes `-jre`)
  * a plugin is a `vavi.util.meta.MetaPlugin` registered in `META-INF/services`
 
 ## References

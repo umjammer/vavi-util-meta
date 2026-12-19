@@ -45,6 +45,6 @@ class TestCase {
 
     @Test
     void test1() throws Exception {
-        assertEquals(3, ServiceLoader.load(MetaPlugin.class).stream().count());
+        assertEquals(4, ServiceLoader.load(MetaPlugin.class).stream().count());
     }
 }

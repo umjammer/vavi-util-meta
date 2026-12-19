@@ -12,6 +12,13 @@ maven.plugin.compiler=latest
 maven.plugin.surefire=3.6.0                          # specified
 maven.plugin.source=latest
 maven.plugin.org.eclipse.m2e:lifecycle-mapping=skip  # m2e dummy, not in any repository
+
+## maven-dependency plugin: pom.xml <dependency> versions
+## key: maven.dependency.<groupId>:<artifactId>
+maven.dependency.org.junit:junit-bom=latest
+#maven.dependency.foo.groupId:bar.artifactId=1.2.3   # specified
+
+## maven, maven-dependency plugins: where to look for versions
 maven.repository.urls=https://repo.maven.apache.org/maven2,https://jitpack.io
 
 ## github plugin: .github/**/*.yml "uses: owner/repo@ref"
