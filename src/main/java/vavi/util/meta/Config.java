@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
  * maven.plugin.surefire=3.6.0           # specified
  * maven.plugin.org.codehaus.mojo:exec-maven-plugin=latest   # or groupId:artifactId
  * maven.dependency.com.google.code.gson:gson=2.11.0         # groupId:artifactId
+ * meta.plugin.maven-dependency.explicitOnly=true            # ignore dependencies without a property above, default false
  * github.action.actions/checkout=v6     # specified, "latest" (default)
  *
  * dir.base=/Users/nsano/src/{java,vavi}
@@ -98,6 +100,19 @@ public class Config {
     /** @return the value, {@link #LATEST} when absent */
     public String getOrLatest(String key) {
         return get(key).orElse(LATEST);
+    }
+
+    /**
+     * @return false when absent
+     * @throws IllegalArgumentException neither "true" nor "false", a typo must not change what gets updated
+     */
+    public boolean getBoolean(String key) {
+        String value = get(key).orElse("false");
+        return switch (value.toLowerCase(Locale.ROOT)) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException(key + " must be true or false: " + value);
+        };
     }
 
     public List<String> getList(String key) {

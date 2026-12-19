@@ -15,6 +15,7 @@ maven.plugin.org.eclipse.m2e:lifecycle-mapping=skip  # m2e dummy, not in any rep
 
 ## maven-dependency plugin: pom.xml <dependency> versions
 ## key: maven.dependency.<groupId>:<artifactId>
+meta.plugin.maven-dependency.explicitOnly=true       # update only dependencies listed below, default: false (all), same as "-e"
 maven.dependency.org.junit:junit-bom=latest
 #maven.dependency.foo.groupId:bar.artifactId=1.2.3   # specified
 
